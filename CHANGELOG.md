@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+- Initiative from the combat tab, death saving throws and saves asked of one target by a card that is not a spell open the roll box (advantage, disadvantage, bonus), like the sheet rolls.
+- Area damage keeps its target list on the card: each player rolls the save of their own character, the GM rolls who is missing, and whoever applies the damage gets one list with every result.
+- A monster's save posts a card for player characters to roll; other creatures still roll at once. Dragonborn breath is linked to the saves it asks.
+- Remarkable Athlete gives its advantage to initiative rolled from the combat tab too.
+
 ## [1.1.1] - 2027-01-01
 
 ### Added

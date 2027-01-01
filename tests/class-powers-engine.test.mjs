@@ -355,11 +355,11 @@ test('rays, darts, saves per target, cover and life drain reach the real rolls',
   start(['t-one', 't-two']);
   recordSaveOutcome({ source: 'card', castId: 't-two', dc: 15 }, 18);
   const saved = await engine.chooseSavedTargets('card', false);
-  assert.deepEqual(saved, ['t-two']);
-  await engine.applyDamageToTargets(20, 'fire', undefined, { savedTargetIds: saved, saveAbility: 'dex', halfOnSuccessfulSave: true });
+  assert.deepEqual(saved, { ids: ['t-one', 't-two'], saved: ['t-two'] });
+  await engine.applyDamageToTargets(20, 'fire', saved.ids, { savedTargetIds: saved.saved, saveAbility: 'dex', halfOnSuccessfulSave: true });
   assert.deepEqual([one, two].map((actor) => actor.systemData.resources.health.value), [20, 30]);
   start(['t-one']);
-  assert.equal(await engine.chooseSavedTargets('other', false), undefined);
+  assert.deepEqual(await engine.chooseSavedTargets('other', false), { ids: ['t-one'], saved: undefined });
 
   casts[1].statusMarkers = ['cover-half'];
   start(['t-one'], () => 'half');
@@ -428,4 +428,45 @@ test('a spell with an area asks for the place first: giving up spends nothing', 
   Loom.aimItem = async (_actor, id) => (id === 'scroll' ? {} : null);
   assert.equal(await engine.useConsumable(wizard, scroll), null);
   assert.equal(scroll.data.uses.value, 1);
+});
+
+test('area saves: each player rolls their own, the GM who is missing, and one list takes them all', async () => {
+  const { forgetSaves, recordSaveOutcome } = await import('../scripts/spell-targeting.mjs');
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const actors = six.map((id) => character(id, []));
+  const casts = six.map((id) => ({ ...token(`t-${id}`, id), targetedBy: ['caster'], ownership: id === 'a' ? { ana: 3 } : {} }));
+  let dialog = (options) => options.buttons.at(-1).callback();
+  table(actors, casts, (options) => dialog(options));
+  Loom.scenes = { current: { id: 's' } };
+  Loom.user.targets = [];
+  const ids = () => rolls.map((roll) => roll.meta.srd5eSave.castId);
+  const { user } = Loom;
+  const as = (id, isGM) => { Loom.user = { ...user, id, isGM, targets: [] }; rolls.length = 0; };
+  const options = { source: 'ball', casterUserId: 'caster' };
+
+  as('ana', false);
+  await engine.rollSpellSave('dex', 15, true, options);
+  assert.deepEqual(ids(), ['t-a'], 'a player rolls only for their own token');
+  recordSaveOutcome(rolls[0].meta.srd5eSave, 18);
+  as('gm', true);
+  await engine.rollSpellSave('dex', 15, true, options);
+  assert.deepEqual(ids(), ['t-b', 't-c', 't-d', 't-e', 't-f'], 'the GM rolls for who is missing');
+  const late = rolls.at(-1).meta.srd5eSave;
+  for (const [index, roll] of rolls.slice(0, 4).entries()) recordSaveOutcome(roll.meta.srd5eSave, index === 0 ? 20 : 3);
+
+  // The GM has no targets: the list comes from the damage roll. The last save arrives with the list open.
+  const stored = six.map((id) => ({ id: `t-${id}`, name: id }));
+  dialog = (options_) => { recordSaveOutcome(late, 19); return options_.buttons.at(-1).callback(); };
+  const chosen = await engine.chooseSavedTargets('ball', false, stored);
+  assert.deepEqual([chosen.ids.toSorted(), chosen.saved], [stored.map((target) => target.id), ['t-a', 't-b', 't-f']]);
+  await engine.applyDamageToTargets(20, 'fire', chosen.ids, { savedTargetIds: chosen.saved, saveAbility: 'dex', halfOnSuccessfulSave: true });
+  assert.deepEqual(actors.map((actor) => 40 - actor.systemData.resources.health.value), [10, 10, 20, 20, 20, 10]);
+
+  // Applied damage forgets the saves, and drawing the same chat card again does not bring one back.
+  forgetSaves('ball', chosen.ids);
+  recordSaveOutcome(late, 19);
+  as('gm', true);
+  await engine.rollSpellSave('dex', 15, true, options);
+  assert.equal(rolls.length, 6);
+  Loom.user = user;
 });

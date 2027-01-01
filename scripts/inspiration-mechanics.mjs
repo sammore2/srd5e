@@ -120,7 +120,7 @@ export function inspectHeroicInspirationReroll(roll, termIndex, dieIndex) {
           type: String(c?.type || ''), formula: String(c?.formula || ''),
         })) } : {}),
         critical: !!roll.meta.srd5eDamage.critical,
-        ...Object.fromEntries(['saveAbility', 'saveNegates', 'halfOnSuccessfulSave', 'attack', 'melee', 'improvedPotentSpellcastingTempHp', 'sourceActorId', 'saveSource', 'drain']
+        ...Object.fromEntries(['saveAbility', 'saveNegates', 'halfOnSuccessfulSave', 'attack', 'melee', 'improvedPotentSpellcastingTempHp', 'sourceActorId', 'saveSource', 'saveTargets', 'drain']
           .filter((key) => roll.meta.srd5eDamage[key]).map((key) => [key, roll.meta.srd5eDamage[key]])),
         ...(roll.meta.srd5eDamage.targetBound === true ? { targetBound: true, targetId: String(roll.meta.srd5eDamage.targetId || '') } : {}),
         ...(roll.meta.srd5eDamage.vexRequest && typeof roll.meta.srd5eDamage.vexRequest === 'object'

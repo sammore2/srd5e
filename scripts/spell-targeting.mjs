@@ -37,11 +37,26 @@ export const repeatFormula = (formula, count) => String(formula).replace(/\s+/g,
 // Latest save each token rolled for a cast card or monster action, filled as the chat cards render.
 const saveOutcomes = new Map();
 const saveKey = (source, castId) => `${source}|${castId}`;
+// The chat draws its cards again and again: each save counts once, or a forgotten one would come back.
+const seenSaves = new WeakMap();
+const saveListeners = new Set();
 
 export function recordSaveOutcome(save, total) {
   if (!save?.source || !save.castId || Number.isNaN(Number(total))) return;
+  if (seenSaves.get(save) === Number(total)) return;
+  seenSaves.set(save, Number(total));
   saveOutcomes.set(saveKey(save.source, save.castId), Number(total) >= Number(save.dc));
+  for (const listener of saveListeners) listener(String(save.source), String(save.castId));
 }
+
+/** Calls `listener(source, castId)` on each save that arrives, from any player. Returns the function that stops it. */
+export function onSaveOutcome(listener) {
+  saveListeners.add(listener);
+  return () => saveListeners.delete(listener);
+}
+
+/** The tokens with a save for this source. */
+export const savedCasts = (source) => [...saveOutcomes.keys()].filter((key) => key.startsWith(`${source}|`)).map((key) => key.slice(String(source).length + 1));
 
 /** true = saved, false = failed, undefined = no save seen for this source. */
 export function rolledSave(source, castId) {

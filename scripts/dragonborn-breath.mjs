@@ -1,5 +1,6 @@
 import { LoomDialog } from '/_loom/sdk/index.js';
 import { draconicAncestryDamage } from './species-mechanics.mjs';
+import { markedTargets } from './roll-engine.mjs';
 
 const inFlight = new Set();
 const label = (key) => window.Loom.i18n.localize(`SRD5E.DragonbornBreath.${key}`);
@@ -47,12 +48,13 @@ export async function activateDragonbornBreath(actor, raceId) {
     }
     await loom.api.put(url, { data: { ...raceData, srd5eBreathUsesSpent: state.expended + 1 } });
     const name = label('Name');
+    const saveSource = `breath:${crypto.randomUUID()}`;
     const description = label('Resolution').replace('{area}', label(shape));
     try {
       await loom.chat.post({
         speaker: loom.chat.author({ actor }),
         content: `${name} · ${description}`,
-        flags: { srd5e: { name, description, isSpellCast: true, notASpell: true, hasAttack: false, hasDamage: false, saveDC: state.dc, saveAbility: 'dex' } },
+        flags: { srd5e: { name, description, isSpellCast: true, notASpell: true, hasAttack: false, hasDamage: false, saveDC: state.dc, saveAbility: 'dex', saveSource } },
       });
     } catch (error) {
       await loom.api.put(url, { data: raceData });
@@ -60,7 +62,7 @@ export async function activateDragonbornBreath(actor, raceId) {
     }
     loom.dispatchRoll({
       formula: state.formula, actorId: actor.id, mode: 'public',
-      meta: { label: name, srd5eDamage: { type: state.type, saveAbility: 'dex', halfOnSuccessfulSave: true } },
+      meta: { label: name, srd5eDamage: { type: state.type, saveAbility: 'dex', halfOnSuccessfulSave: true, saveSource, saveTargets: markedTargets() } },
     });
     return true;
   } catch (error) {

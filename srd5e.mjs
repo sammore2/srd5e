@@ -68,7 +68,7 @@ const damageComponentsTypeLabel = (components) => components.map((c) => c.type).
 const halfOnSaveToggleHtml = (meta) => (meta?.srd5eDamage?.saveAbility || meta?.srd5eDamage?.halfOnSuccessfulSave === true)
   ? `<label class="srd5e-half-on-save"><input type="checkbox" data-srd5e-action="half-on-save-toggle"${meta.isHalfOnSave === true ? " checked" : ""}> ${escapeCardHtml(localizeCardOr("SRD5E.Combat.TargetSucceededSave", "Target succeeded on save"))}</label>`
   : "";
-const saveDamageAttrs = (meta) => ` data-half-on-save="${meta?.isHalfOnSave === true}" data-half-on-successful-save="${meta?.srd5eDamage?.halfOnSuccessfulSave === true}" data-save-ability="${escapeCardHtml(meta?.srd5eDamage?.saveAbility || '')}" data-save-negates="${escapeCardHtml(meta?.srd5eDamage?.saveNegates || '')}" data-save-source="${escapeCardHtml(meta?.srd5eDamage?.saveSource || '')}" data-drain-id="${escapeCardHtml(meta?.srd5eDamage?.drain?.id || '')}" data-drain-is-actor="${meta?.srd5eDamage?.drain?.isActor === true}" data-attack-damage="${meta?.srd5eDamage?.attack === true}"`;
+const saveDamageAttrs = (meta) => ` data-half-on-save="${meta?.isHalfOnSave === true}" data-half-on-successful-save="${meta?.srd5eDamage?.halfOnSuccessfulSave === true}" data-save-ability="${escapeCardHtml(meta?.srd5eDamage?.saveAbility || '')}" data-save-negates="${escapeCardHtml(meta?.srd5eDamage?.saveNegates || '')}" data-save-source="${escapeCardHtml(meta?.srd5eDamage?.saveSource || '')}" data-save-targets="${escapeCardHtml(JSON.stringify(meta?.srd5eDamage?.saveTargets || []))}" data-drain-id="${escapeCardHtml(meta?.srd5eDamage?.drain?.id || '')}" data-drain-is-actor="${meta?.srd5eDamage?.drain?.isActor === true}" data-attack-damage="${meta?.srd5eDamage?.attack === true}"`;
 const escapeCardHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 async function offerImprovedBlessedTempHp(sourceActorId, amount) {
@@ -425,17 +425,21 @@ document.addEventListener('click', async (event) => {
   try { components = btn.dataset.components ? JSON.parse(btn.dataset.components) : null; } catch {}
   btn.disabled = true;
   try {
-    const savedTargetIds = !targetIds && (btn.dataset.saveAbility || btn.dataset.halfOnSuccessfulSave === 'true')
-      ? await chooseSavedTargets(btn.dataset.saveSource, halfOnSave) : undefined;
-    if (savedTargetIds === null) return;
-    const results = await applyDamageToTargets(amount, type, targetIds, {
-      critical, halfOnSave, savedTargetIds, knockOut, melee, attackDamage: btn.dataset.attackDamage === 'true',
+    const chosen = !targetIds && (btn.dataset.saveAbility || btn.dataset.halfOnSuccessfulSave === 'true')
+      ? await chooseSavedTargets(btn.dataset.saveSource, halfOnSave, JSON.parse(btn.dataset.saveTargets || '[]')) : undefined;
+    if (chosen === null) return;
+    const results = await applyDamageToTargets(amount, type, targetIds ?? chosen?.ids, {
+      critical, halfOnSave, savedTargetIds: chosen?.saved, knockOut, melee, attackDamage: btn.dataset.attackDamage === 'true',
       saveAbility: btn.dataset.saveAbility || '',
       saveNegates: btn.dataset.saveNegates || '',
       halfOnSuccessfulSave: btn.dataset.halfOnSuccessfulSave === 'true',
       components: Array.isArray(components) && components.length ? components : null,
     });
-    if (btn.dataset.saveSource) forgetSaves(btn.dataset.saveSource, results.map((result) => result.castId));
+    if (btn.dataset.saveSource) {
+      const castIds = results.map((result) => result.castId);
+      forgetSaves(btn.dataset.saveSource, castIds);
+      window.Loom.socket.emit('system.srd5e', { action: 'forgetSaves', source: btn.dataset.saveSource, castIds });
+    }
     const drained = btn.dataset.drainId ? Math.floor(results.reduce((sum, result) => sum + Number(result.finalAmount), 0) / 2) : 0;
     if (drained > 0) {
       const healed = await applyHealToTargets(drained, [{ id: btn.dataset.drainId, isActor: btn.dataset.drainIsActor === 'true' }]);
@@ -702,7 +706,8 @@ document.addEventListener('click', async (event) => {
     const dc = Number(btn.dataset.dc);
     if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(ability) && Number.isFinite(dc) && dc > 0) {
       await rollSpellSave(ability, dc, btn.dataset.fromSpell === 'true', {
-        source: btn.closest('[data-message-id]')?.dataset.messageId || '', ignoresCover: btn.dataset.ignoresCover === 'true',
+        source: btn.dataset.saveSource || btn.closest('[data-message-id]')?.dataset.messageId || '', ignoresCover: btn.dataset.ignoresCover === 'true',
+        casterUserId: btn.dataset.casterUser || '',
       });
     }
     return;
@@ -1641,7 +1646,7 @@ window.Loom.wraps.renderMessage.addWrapper((wrapped, msg, ctx) => {
     }
     if (flags.saveAbility) {
       const abl = flags.saveAbility.toUpperCase();
-      buttons.push(`<button type="button" class="srd5e-apply-dmg-btn" data-srd5e-action="card-spell-save" data-from-spell="${flags.notASpell !== true}" data-ignores-cover="${flags.saveIgnoresCover === true}" data-ability="${esc(flags.saveAbility)}" data-dc="${esc(String(flags.saveDC))}"><i class="fas fa-shield"></i> Save (${abl} DC ${flags.saveDC})</button>`);
+      buttons.push(`<button type="button" class="srd5e-apply-dmg-btn" data-srd5e-action="card-spell-save" data-caster-user="${esc(String(msg.userId || ''))}" data-save-source="${esc(flags.saveSource || '')}" data-from-spell="${flags.notASpell !== true}" data-ignores-cover="${flags.saveIgnoresCover === true}" data-ability="${esc(flags.saveAbility)}" data-dc="${esc(String(flags.saveDC))}"><i class="fas fa-shield"></i> Save (${abl} DC ${flags.saveDC})</button>`);
     }
     if (flags.hasDamage !== false) {
       buttons.push(`<button type="button" class="srd5e-apply-dmg-btn" data-srd5e-action="card-spell-damage" data-from-card="true" data-actor-id="${esc(flags.actorId)}" data-item-id="${esc(flags.itemId)}"${itemSpellAttr(flags.itemSpell)}${flags.castSlotLevel != null && Number.isFinite(Number(flags.castSlotLevel)) ? ` data-cast-at-level="${esc(String(Number(flags.castSlotLevel)))}"` : ''}><i class="fas fa-burst"></i> Damage</button>`);
@@ -1683,6 +1688,9 @@ window.Loom.wraps.renderMessage.addWrapper((wrapped, msg, ctx) => {
   return outer;
 });
 
+window.Loom.socket.on('system.srd5e', (event) => {
+  if (event?.action === 'forgetSaves' && Array.isArray(event.castIds)) forgetSaves(event.source, event.castIds);
+});
 window.Loom.socket.on('item.updated', (item) => {
   void syncEquippedEffect(item);
   void endRageForHeavyArmor(item);

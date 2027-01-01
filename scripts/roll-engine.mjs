@@ -95,7 +95,7 @@ import { withPtSpellMechanics } from './spell-text-ptbr.mjs';
 import { delayedBlastAfterTurn, effectDefaultsToCaster, effectNeedsFailedSave, endedTurn, isDelayedBlast, spellTargetLimit } from './spell-effect-targets.mjs';
 import { endConcentrationEffects } from './concentration-effects.mjs';
 import { activeWeaponEnchantment, spellDamageAddsAbility, spellTempHpFormula, upcastGain, weaponSpellBonus } from './spell-upcast.mjs';
-import { repeatFormula, rolledSave, spellDrainsHalf, spellProjectiles, spellSaveIgnoresCover, spreadProjectiles } from './spell-targeting.mjs';
+import { onSaveOutcome, repeatFormula, rolledSave, savedCasts, spellDrainsHalf, spellProjectiles, spellSaveIgnoresCover, spreadProjectiles } from './spell-targeting.mjs';
 import { SPELL_HEALING_PRESETS, resolveSpellHealingFormula, isSpellAttackItem, isSpellHealingItem, getSpellSaveInfo, spellSaveDamageEffect, withSummarisedSpellSave } from './spell-action-mechanics.mjs';
 export { SPELL_HEALING_PRESETS, resolveSpellHealingFormula, isSpellAttackItem, isSpellHealingItem, getSpellSaveInfo };
 
@@ -1046,6 +1046,14 @@ async function auraOfProtectionBonus(actorId) {
   }
 }
 
+/** The advantage box of every d20 roll; null = cancelled. "Roll without the box" (sheet gear tab): automatic advantage only. */
+async function askRoll(actor, options) {
+  const prefs = readSheetSettings(actor?.systemData);
+  if (prefs.rollSkipDialog) return { advantage: resolveInitiativeAdvantage(options.advantage, 0, false), situational: 0, rollMode: prefs.rollMode, surprised: false };
+  const { showRollDialog } = await import('./roll-dialog.mjs');
+  return showRollDialog({ rollMode: prefs.rollMode, ...options });
+}
+
 export async function srd5eRoll({ label, parts = [], bonus = 0, actor, advantage: baseAdvantage = 0, initiative = false, dc = null, forcePublic = false, testType = null, reliableTalent = false, extraMeta = {} }) {
   const advantage = await applyFrightenedToRoll(actor, label, extraMeta, baseAdvantage);
   if (advantage === null) return null; // Frightened question cancelled
@@ -1056,20 +1064,18 @@ export async function srd5eRoll({ label, parts = [], bonus = 0, actor, advantage
   }
   const exhaustion = Math.max(0, Math.min(6, Number(actor?.systemData?.resources?.exhaustion) || 0));
   if (exhaustion > 0) effectiveParts.push({ label: 'Exhaustion', value: exhaustionD20Penalty(exhaustion) });
-  const prefs = readSheetSettings(actor?.systemData);
-  const { showRollDialog } = await import('./roll-dialog.mjs');
   const initiativeConditions = initiative && actor?.id ? await getActorConditions(actor.id) : [];
   const canBeSurprised = !initiative || !feralInstinctPreventsSurprise(actor?.items || [], initiativeConditions);
-  // "Roll without the box" (sheet gear tab): normal roll, automatic advantage only, no situational bonus.
-  const choice = prefs.rollSkipDialog
-    ? { advantage: resolveInitiativeAdvantage(advantage, 0, false), situational: 0, rollMode: prefs.rollMode, surprised: false }
-    : await showRollDialog({ title: label, parts: effectiveParts, advantage, initiative, rollMode: prefs.rollMode, canBeSurprised,
-      blockAdvantage: extraMeta.isAttack === true && extraMeta.targets?.[0]?.blocksAttackAdvantage === true });
+  const choice = await askRoll(actor, { title: label, parts: effectiveParts, advantage, initiative, canBeSurprised,
+    blockAdvantage: extraMeta.isAttack === true && extraMeta.targets?.[0]?.blocksAttackAdvantage === true });
   if (!choice) return null; // cancelado
 
-  if (initiative) {
+  // A roll from the combat tab gets its class features when its card arrives (registerCombatInitiative).
+  if (initiative && !extraMeta.combatInitiativeFor) {
     await processInitiativeClassFeatures(actor);
   }
+  // The roller's own client writes the total into the combat tab, so it has to receive the card.
+  if (extraMeta.combatInitiativeFor && choice.rollMode === 'blindroll') choice.rollMode = 'gmroll';
 
   const baseBonus = effectiveParts.reduce((sum, p) => sum + (Number(p.value) || 0), 0);
   const totalBonus = baseBonus + choice.situational;
@@ -1462,37 +1468,67 @@ async function offerDeflectRedirect(record, items, damageType, melee) {
   });
 }
 
+/** The user's targets, kept on a damage roll so that whoever applies it gets the same list. */
+export const markedTargets = () => (window.Loom?.user?.targets || []).map((target) => ({ id: String(target?.id || target), name: String(target?.name || target?.id || target) }));
+
 /**
- * SRD 5.2: each creature in an area makes its own save. Asks who saved, starting from the saves already rolled.
- * Returns the saved token ids, undefined when the card's own checkbox is enough, or null when cancelled.
+ * SRD 5.2: each creature in an area makes its own save. One list for the whole damage: the targets of the roll (`stored`,
+ * else the user's own) and anyone else who saved, with the result each player rolled. It fills in while it is open.
+ * Returns { ids, saved }: who takes the damage and who succeeded (`saved` undefined: the card's own checkbox is enough);
+ * null when cancelled.
  */
-export async function chooseSavedTargets(source, checked = false) {
-  const targets = (window.Loom?.user?.targets || []).map((target) => ({ id: String(target?.id || target), name: target?.name || String(target?.id || target) }));
-  const rolled = targets.map((target) => rolledSave(source, target.id));
-  if (!targets.length || (targets.length === 1 && (rolled[0] === undefined || rolled[0] === checked))) return undefined;
+export async function chooseSavedTargets(source, checked = false, stored = []) {
+  const targets = stored.length ? [...stored] : markedTargets();
+  const nameOf = async (id) => (await window.Loom.api.get(`/cast/${encodeURIComponent(id)}`).catch(() => null))?.name || id;
+  const listed = targets.length;
+  if (source) for (const id of savedCasts(source)) if (!targets.some((target) => target.id === id)) targets.push({ id, name: await nameOf(id) });
+  const outcome = (id) => rolledSave(source, id);
+  const ids = targets.map((target) => target.id);
+  if (!targets.length || (targets.length === 1 && (outcome(ids[0]) === undefined || outcome(ids[0]) === checked))) return { ids, saved: undefined };
+
   const content = document.createElement('div');
   const hint = document.createElement('p');
   hint.textContent = localizeCombat('WhoSavedHint');
   content.append(hint);
-  const boxes = targets.map((target, index) => {
+  const rows = new Map();
+  const show = (row, id) => {
+    const rolled = outcome(id);
+    row.note.textContent = ` — ${localizeCombat(rolled === undefined ? 'SaveNotRolled' : rolled ? 'SaveRolledSuccess' : 'SaveRolledFailure')}`;
+    if (!row.touched) row.select.value = row.skip ? 'skip' : (rolled ?? checked) ? 'saved' : 'failed';
+  };
+  // Someone outside the list who saved may come from an earlier use of the same card: shown, but left out until chosen.
+  const addRow = ({ id, name }, skip) => {
+    const row = { select: document.createElement('select'), note: document.createElement('span'), touched: false, skip };
+    row.select.append(...[['failed', 'SaveFailed'], ['saved', 'SaveSucceeded'], ['skip', 'SaveSkip']].map(([value, key]) => {
+      const option = document.createElement('option');
+      return Object.assign(option, { value, textContent: localizeCombat(key) });
+    }));
+    row.select.onchange = () => { row.touched = true; };
     const label = document.createElement('label');
-    const box = document.createElement('input');
-    Object.assign(box, { type: 'checkbox', checked: rolled[index] ?? checked });
-    const note = localizeCombat(rolled[index] === undefined ? 'SaveNotRolled' : rolled[index] ? 'SaveRolledSuccess' : 'SaveRolledFailure');
-    label.append(box, ` ${target.name} — ${note}`);
-    const row = document.createElement('div');
-    row.append(label);
-    content.append(row);
-    return box;
+    label.append(row.select, ` ${name}`, row.note);
+    const line = document.createElement('div');
+    line.append(label);
+    content.append(line);
+    rows.set(id, row);
+    show(row, id);
+  };
+  targets.forEach((target, index) => addRow(target, listed > 0 && index >= listed));
+  const stop = onSaveOutcome((from, id) => {
+    if (from !== String(source)) return;
+    if (rows.has(id)) show(rows.get(id), id);
+    else void nameOf(id).then((name) => { if (!rows.has(id)) addRow({ id, name }, listed > 0); });
   });
-  const saved = await LoomDialog.wait({
-    window: { title: localizeCombat('WhoSavedTitle') }, content,
-    buttons: [
-      { action: 'cancel', label: coverText('Cancel'), variant: 'ghost', callback: () => null },
-      { action: 'apply', label: localizeCombat('WhoSavedApply'), variant: 'primary', callback: () => targets.filter((_, index) => boxes[index].checked).map((target) => target.id) },
-    ],
-  });
-  return Array.isArray(saved) ? saved : null;
+  const pick = (value) => [...rows].filter(([, row]) => row.select.value === value).map(([id]) => id);
+  try {
+    const chosen = await LoomDialog.wait({
+      window: { title: localizeCombat('WhoSavedTitle') }, content,
+      buttons: [
+        { action: 'cancel', label: coverText('Cancel'), variant: 'ghost', callback: () => null },
+        { action: 'apply', label: localizeCombat('WhoSavedApply'), variant: 'primary', callback: () => ({ ids: [...pick('failed'), ...pick('saved')], saved: pick('saved') }) },
+      ],
+    });
+    return chosen?.ids ? chosen : null;
+  } finally { stop(); }
 }
 
 export async function applyDamageToTargets(amount, type, targetIds, options = {}) {
@@ -2873,12 +2909,16 @@ export async function rollDeathSave(actor) {
   const hasSurvivor = fighterLevel >= 18 && (actor.items || []).some((item) => item.type === 'feature'
     && (item.system || item.data || {}).classIdentifier === 'fighter'
     && classFeatureIdentifier(item.system || item.data || {}) === 'survivor');
-  const naturalRoll = hasSurvivor ? Math.max(1 + Math.floor(Math.random() * 20), 1 + Math.floor(Math.random() * 20))
-    : 1 + Math.floor(Math.random() * 20);
+  const auraBonus = await auraOfProtectionBonus(actor.id);
+  const choice = await askRoll(actor, { title: 'Death Saving Throw', advantage: hasSurvivor ? 1 : 0,
+    parts: auraBonus ? [{ label: localizeClassFeature('AuraOfProtection'), value: auraBonus }] : [] });
+  if (!choice) return null;
+  const d20 = () => 1 + Math.floor(Math.random() * 20);
+  const naturalRoll = choice.advantage > 0 ? Math.max(d20(), d20()) : choice.advantage < 0 ? Math.min(d20(), d20()) : d20();
   const roll = survivorDeathSaveResult(naturalRoll, hasSurvivor).effectiveRoll;
   // SRD 5.2 (Death Saving Throws): a 10 or higher succeeds. Exhaustion reduces
   // D20 Tests (ability checks, attacks, saves), and a Death Saving Throw is not one of them.
-  const total = roll + await auraOfProtectionBonus(actor.id);
+  const total = roll + auraBonus + choice.situational;
 
   let successes = ds.successes || 0;
   let failures = ds.failures || 0;
@@ -2930,7 +2970,7 @@ export async function rollDeathSave(actor) {
   window.Loom.dispatchRoll({
     formula: String(total),
     actorId: actor.id,
-    mode: 'public',
+    mode: choice.rollMode || 'public',
     meta: { label: `Death Saving Throw — ${outcome}`, naturalRoll, ...(hasSurvivor ? { srd5eSurvivor: true } : {}) },
   });
   return { roll, naturalRoll, total, successes, failures, outcome };
@@ -5113,7 +5153,7 @@ export async function rollSpellDamage(actor, item, options = {}) {
       ...((isAttack || (options.targetBound === true && options.targetId)) && options.halfOnSave !== true ? { attack: true } : {}),
       ...(improvedPotentTempHp > 0 ? { improvedPotentSpellcastingTempHp: improvedPotentTempHp, sourceActorId: String(actor.id) } : {}),
       ...(components ? { components } : {}),
-      ...(saveAffectsDamage && options.saveSource ? { saveSource: String(options.saveSource) } : {}),
+      ...(saveAffectsDamage && options.saveSource ? { saveSource: String(options.saveSource), saveTargets: markedTargets() } : {}),
       ...(drain ? { drain } : {}),
       ...(entry.targetId ? { targetBound: true, targetId: entry.targetId } : {}),
     } },
@@ -5238,7 +5278,7 @@ export async function rollSpellHealing(actor, item, options = {}) {
   return { pending: true, formula };
 }
 
-export async function rollActorSave(record, ability, dc, targetName = '', cast = null, fromSpell = false, { source = '', ignoresCover = false } = {}) {
+export async function rollActorSave(record, ability, dc, targetName = '', cast = null, fromSpell = false, { source = '', ignoresCover = false, askBox = true } = {}) {
   const sd = record.type === 'character' ? await preparedCharacterData(record) : record.systemData || {};
   const save = sd.saves?.[ability];
   let mod = Number(save?.total ?? sd.abilities?.[ability]?.modifier ?? 0) + await auraOfProtectionBonus(record.actorId || record.id)
@@ -5267,8 +5307,17 @@ export async function rollActorSave(record, ability, dc, targetName = '', cast =
     record: sd.srd5eDodgeRecord, currentTurn: activeSpellSlotTurn(window.Loom?.combat), conditions,
     walkSpeed: Number(sd.attributes?.movement?.effective?.walk ?? sd.attributes?.movement?.walk ?? 0),
   });
-  const advantage = resolveAdvantageSources(Number(!!saveState.advantage) + Number(dodgeActive)
+  let advantage = resolveAdvantageSources(Number(!!saveState.advantage) + Number(dodgeActive)
     + Number(fromSpell && hasItemAdvantage(items, 'spell-saves')), Number(!!saveState.disadvantage));
+  let mode = 'public';
+  // No box for a spell, or for several targets at once: one click rolls for all of them.
+  if (!fromSpell && askBox) {
+    const choice = await askRoll(record, { title: `${name} \u2014 Save: ${ablLabel}`, parts: [{ label: 'Modifier', value: mod }], advantage });
+    if (!choice) return null;
+    advantage = choice.advantage;
+    mod += choice.situational;
+    mode = choice.rollMode || 'public';
+  }
   const die = advantage > 0 ? '2d20kh1' : advantage < 0 ? '2d20kl1' : '1d20';
   const formula = mod !== 0 ? `${die} ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}` : die;
   const inspiration = await activeBardicInspiration(record.id);
@@ -5291,7 +5340,7 @@ export async function rollActorSave(record, ability, dc, targetName = '', cast =
   return window.Loom.dispatchRoll({
     formula,
     actorId: record.id,
-    mode: 'public',
+    mode,
     meta: {
       label: `${name} \u2014 Save: ${ablLabel}`,
       actorId: record.id,
@@ -5310,8 +5359,27 @@ export async function rollActorSave(record, ability, dc, targetName = '', cast =
   });
 }
 
+/**
+ * The tokens a click on a save button rolls for. The user who made the card (`casterUserId`) rolls for their own targets;
+ * anyone else for the targets of that user that are theirs to play (the GM: all). Who already rolled is left out,
+ * unless they all did.
+ */
+async function tokensToSave({ source = '', casterUserId = '', only = null }) {
+  const own = window.Loom?.user?.targets || [];
+  let list = only ? own.filter((target) => only.includes(String(target?.id || target))) : own;
+  if (casterUserId && String(casterUserId) !== String(window.Loom?.user?.id || '') && window.Loom?.world?.id) {
+    const casts = await window.Loom.api.get(`/cast?worldId=${encodeURIComponent(window.Loom.world.id)}`).catch(() => []);
+    const stageId = window.Loom.scenes?.current?.id;
+    const mine = (Array.isArray(casts) ? casts : []).filter((cast) => Array.isArray(cast.targetedBy) && cast.targetedBy.map(String).includes(String(casterUserId))
+      && (!stageId || cast.stageId === stageId) && canCurrentUserManageActor(cast));
+    if (mine.length) list = mine;
+  }
+  const waiting = source ? list.filter((target) => rolledSave(source, String(target?.id || target)) === undefined) : list;
+  return waiting.length ? waiting : list;
+}
+
 export async function rollSpellSave(ability, dc, fromSpell = false, options = {}) {
-  const targets = window.Loom?.user?.targets || [];
+  const targets = await tokensToSave(options);
   if (!targets.length) {
     const char = window.Loom?.user?.character;
     if (char) {
@@ -5330,7 +5398,7 @@ export async function rollSpellSave(ability, dc, fromSpell = false, options = {}
       const isLinked = cast.isLinked === true;
       const record = isLinked && cast.actorId ? await window.Loom.api.get(`/actors/${cast.actorId}?populate=true`) : cast;
       if (!record) continue;
-      await rollActorSave(record, ability, dc, cast.name || record.name, cast, fromSpell, options);
+      await rollActorSave(record, ability, dc, cast.name || record.name, cast, fromSpell, { ...options, askBox: targets.length === 1 });
     } catch (e) {
       console.error('[srd5e] rollSpellSave failed for cast:', e);
     }
@@ -5667,9 +5735,9 @@ export async function applySpellEffectToFailedSaves(actor, item, { castAtLevel, 
     window.Loom?.showToast?.(localizeSpellDamage('EffectNeedsTargets', 'Mark the targets that rolled the save first.'), 'warning');
     return false;
   }
-  const saved = await chooseSavedTargets(saveSource);
-  if (saved === null) return false;
-  const failed = targetIds().filter((id) => !(saved || []).includes(id));
+  const chosen = await chooseSavedTargets(saveSource);
+  if (chosen === null) return false;
+  const failed = chosen.ids.filter((id) => !(chosen.saved || []).includes(id));
   const limit = spellTargetLimit(idata, castLevel);
   if (limit !== null && failed.length > limit) {
     window.Loom?.showToast?.(localizeSpellDamage('EffectTooMany', 'This casting reaches {limit} target(s).').replace('{limit}', String(limit)), 'warning');

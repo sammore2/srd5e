@@ -236,6 +236,8 @@
     ]
   },
   "starterOutfit": "peasant",
+  "healthPath": "resources.health",
+  "initiativeDie": "1d20",
   "conditions": [
     { "id": "blinded", "label": "srd5e.Conditions.Blinded", "color": "#3b3b3b", "icon": "fa-solid fa-eye-slash" },
     { "id": "charmed", "label": "srd5e.Conditions.Charmed", "color": "#e84393", "icon": "fa-solid fa-heart" },

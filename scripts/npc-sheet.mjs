@@ -21,7 +21,7 @@ import { fmtMod, setPathValue, currentAdvantageMode, passiveScore, getItemType, 
 import { statBlockItems, statBlockSpells, SECTION_LABEL, spellNameKey } from './monster-statblock.mjs';
 import { initiativeBaseSources } from './initiative-mechanics.mjs';
 import { npcAttackContext } from './roll-engine.mjs';
-import { srd5eRoll, rollDeathSave, applyHeal, applyDamage, getActorConditions, applyAbilityCheckConditionModifiers, applyPoisonedDisadvantage, getSaveConditionOutcome, getSaveCoverBonus, getSkillConditionOutcome, evaluateDamageFormula, postItemToChat, rollWeaponAttack, rollWeaponDamage, rollSpellSave, consumeUse, rollRecharge } from './roll-engine.mjs';
+import { srd5eRoll, rollDeathSave, markedTargets, applyHeal, applyDamage, getActorConditions, applyAbilityCheckConditionModifiers, applyPoisonedDisadvantage, getSaveConditionOutcome, getSaveCoverBonus, getSkillConditionOutcome, evaluateDamageFormula, postItemToChat, rollWeaponAttack, rollWeaponDamage, rollSpellSave, consumeUse, rollRecharge } from './roll-engine.mjs';
 import { getDefaultData } from './schema.mjs';
 import { takeRest } from './rest.mjs';
 import { Srd5eItemSheet } from './item-sheet.mjs';
@@ -1584,7 +1584,18 @@ export class Srd5eNpcSheet extends LoomHandlebarsMixin(LoomActorSheet) {
     }
     const limited = Number(actionData.uses?.max) > 0;
     if (limited && (!item || item.virtual || !await consumeUse(this.document, { ...item, data: actionData, system: actionData }))) return;
-    await rollSpellSave(monster.saveAbility, dc, false, { source: `${this.document.id}:${itemId}` });
+    const source = `${this.document.id}:${itemId}`;
+    // Player characters save from the card, each one by its own player; the GM's click there rolls for who is missing.
+    const waits = (target) => window.Loom.actors?.get?.(target?.actorId)?.type === 'character';
+    const { targets } = window.Loom.user;
+    const rollsNow = targets.filter((target) => !waits(target)).map((target) => String(target?.id || target));
+    if (rollsNow.length < targets.length) await window.Loom.chat.post({
+      speaker: window.Loom.chat.author({ actor: this.document }),
+      content: `${this.document.name} — ${item?.name || ''}`,
+      flags: { srd5e: { name: `${this.document.name} — ${item?.name || ''}`, description: '', isSpellCast: true, notASpell: true, hasAttack: false, hasDamage: false,
+        saveDC: dc, saveAbility: monster.saveAbility, saveSource: source } },
+    });
+    if (rollsNow.length) await rollSpellSave(monster.saveAbility, dc, false, { source, only: rollsNow });
     if (limited) await this._reloadDocument();
   }
 
@@ -1645,7 +1656,7 @@ export class Srd5eNpcSheet extends LoomHandlebarsMixin(LoomActorSheet) {
     const total = structured ? undefined : evaluateDamageFormula(formula);
     const saveAbility = idata.monster?.attackBonus == null ? idata.monster?.saveAbility : '';
     const damage = { type, halfOnSuccessfulSave: idata.monster?.halfOnSave === true,
-      ...(saveAbility ? { saveAbility, saveSource: `${this.document.id}:${itemId}`, ...(idata.monster.halfOnSave === true ? {} : { saveNegates: 'all' }) } : {}),
+      ...(saveAbility ? { saveAbility, saveSource: `${this.document.id}:${itemId}`, saveTargets: markedTargets(), ...(idata.monster.halfOnSave === true ? {} : { saveNegates: 'all' }) } : {}),
       attack: idata.monster?.attackBonus != null, melee: idata.monster?.attackBonus != null && idata.monster?.attackKind !== 'ranged',
       ...(structured ? { components } : { amount: total }) };
     window.Loom.dispatchRoll({
