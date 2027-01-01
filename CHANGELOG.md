@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2027-01-01
+
 ### Added
 - Spells show their own look on the map and in 3D, with as many projectiles as the slot gives.
 - The 3D character takes the body of its species (elf, dwarf, gnome, halfling, goliath, orc, tiefling, dragonborn), in the Loom versions that have that body.
@@ -9,6 +11,10 @@
 
 ### Changed
 - A spell, feature or item with an area asks for the place first: giving up spends nothing. Whoever stands in the area is marked as a target.
+- The ruleset carries only SRD 5.2.1 content. Options and rules from other sources come from addons, and only while the addon is enabled in the world.
+
+### Fixed
+- A new character gets the features of its own subclass only, not those of every subclass of the class.
 
 ## [1.1.0] - 2026-12-24
 
