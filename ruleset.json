@@ -235,5 +235,24 @@
       }
     ]
   },
-  "starterOutfit": "peasant"
+  "starterOutfit": "peasant",
+  "conditions": [
+    { "id": "blinded", "label": "srd5e.Conditions.Blinded", "color": "#3b3b3b", "icon": "fa-solid fa-eye-slash" },
+    { "id": "charmed", "label": "srd5e.Conditions.Charmed", "color": "#e84393", "icon": "fa-solid fa-heart" },
+    { "id": "deafened", "label": "srd5e.Conditions.Deafened", "color": "#7f8c8d", "icon": "fa-solid fa-ear-deaf" },
+    { "id": "frightened", "label": "srd5e.Conditions.Frightened", "color": "#8e44ad", "icon": "fa-solid fa-face-frown-open" },
+    { "id": "grappled", "label": "srd5e.Conditions.Grappled", "color": "#c0392b", "icon": "fa-solid fa-hand-fist" },
+    { "id": "incapacitated", "label": "srd5e.Conditions.Incapacitated", "color": "#95a5a6", "icon": "fa-solid fa-ban" },
+    { "id": "invisible", "label": "srd5e.Conditions.Invisible", "color": "#9370db", "icon": "fa-solid fa-ghost" },
+    { "id": "paralyzed", "label": "srd5e.Conditions.Paralyzed", "color": "#2c8fbf", "icon": "fa-solid fa-bolt" },
+    { "id": "petrified", "label": "srd5e.Conditions.Petrified", "color": "#9e9e9e", "icon": "fa-solid fa-gem" },
+    { "id": "poisoned", "label": "srd5e.Conditions.Poisoned", "color": "#228b22", "icon": "fa-solid fa-skull-crossbones" },
+    { "id": "prone", "label": "srd5e.Conditions.Prone", "color": "#8b4513", "icon": "fa-solid fa-bed" },
+    { "id": "restrained", "label": "srd5e.Conditions.Restrained", "color": "#6b7280", "icon": "fa-solid fa-link" },
+    { "id": "stunned", "label": "srd5e.Conditions.Stunned", "color": "#d4a017", "icon": "fa-solid fa-star" },
+    { "id": "unconscious", "label": "srd5e.Conditions.Unconscious", "color": "#4a6fa5", "icon": "fa-solid fa-moon" },
+    { "id": "burning", "label": "srd5e.Conditions.Burning", "color": "#e67e22", "icon": "fa-solid fa-fire" },
+    { "id": "cover-half", "label": "srd5e.Conditions.CoverHalf", "color": "#4a90d9", "icon": "fa-solid fa-shield-halved" },
+    { "id": "cover-3q", "label": "srd5e.Conditions.CoverThreeQuarters", "color": "#2c5f8a", "icon": "fa-solid fa-shield" }
+  ]
 }

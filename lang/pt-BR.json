@@ -2268,7 +2268,10 @@
       "Restrained": "Imobilizado",
       "Stunned": "Atordoado",
       "Unconscious": "Inconsciente",
-      "Dazed": "Atordoado (Dazed)"
+      "Dazed": "Atordoado (Dazed)",
+      "Burning": "Em chamas",
+      "CoverHalf": "Meia cobertura",
+      "CoverThreeQuarters": "Três quartos de cobertura"
     },
     "Creation": {
       "New": "Novo"

@@ -1969,7 +1969,7 @@ export async function processMonkSelfRestorationTurn(combat) {
             { action: 'cancel', label: localizeClassFeature('Cancel'), variant: 'ghost', callback: () => null },
             ...eligible.map((condition) => ({
               action: condition,
-              label: window.Loom?.i18n?.localize?.(`SRD5E.Conditions.${conditionNames[condition]}`) || condition,
+              label: window.Loom?.i18n?.localize?.(`srd5e.Conditions.${conditionNames[condition]}`) || condition,
               variant: 'primary', callback: () => condition,
             })),
           ],
@@ -2406,7 +2406,7 @@ export async function useLayOnHands(actor, item) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.value = condition;
-      const conditionLabel = window.Loom?.i18n?.localize?.(`SRD5E.Conditions.${condition[0].toUpperCase()}${condition.slice(1)}`) || condition;
+      const conditionLabel = window.Loom?.i18n?.localize?.(`srd5e.Conditions.${condition[0].toUpperCase()}${condition.slice(1)}`) || condition;
       label.append(checkbox, document.createTextNode(` ${conditionLabel}`));
       content.append(label);
       conditionInputs.push(checkbox);

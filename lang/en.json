@@ -2259,7 +2259,10 @@
       "Restrained": "Restrained",
       "Stunned": "Stunned",
       "Unconscious": "Unconscious",
-      "Dazed": "Dazed"
+      "Dazed": "Dazed",
+      "Burning": "Burning",
+      "CoverHalf": "Half Cover",
+      "CoverThreeQuarters": "Three-Quarters Cover"
     },
     "Creation": {
       "New": "New"
