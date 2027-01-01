@@ -1,0 +1,191 @@
+<div class="srdn-root srdn-encounter-root">
+
+  <div class="srdn-encounter-container">
+
+    <!-- Header Heroico Estilo VTT legado V3 com Emblema de Espadas -->
+    <header class="srdn-encounter-header">
+      <div class="srdn-encounter-header-left">
+        <div class="srdn-encounter-emblem" title="Encounter Heraldry">
+          <svg class="srdn-swords-svg" viewBox="0 0 64 64" fill="currentColor">
+            <!-- Espada Esquerda -->
+            <rect x="8" y="24" width="8" height="34" rx="1" fill="#e2e8f0" />
+            <polygon points="8,24 12,18 16,24" fill="#e2e8f0" />
+            <rect x="4" y="22" width="16" height="3" rx="1" fill="#c99738" />
+            <rect x="11" y="58" width="2" height="5" fill="#c99738" />
+            <circle cx="12" cy="63" r="2" fill="#c99738" />
+
+            <!-- Espada Central (Mais Longa) -->
+            <rect x="28" y="16" width="8" height="42" rx="1" fill="#f8fafc" />
+            <polygon points="28,16 32,9 36,16" fill="#f8fafc" />
+            <rect x="24" y="14" width="16" height="3" rx="1" fill="#c99738" />
+            <rect x="31" y="58" width="2" height="5" fill="#c99738" />
+            <circle cx="32" cy="63" r="2" fill="#c99738" />
+
+            <!-- Espada Direita -->
+            <rect x="48" y="20" width="8" height="38" rx="1" fill="#e2e8f0" />
+            <polygon points="48,20 52,14 56,20" fill="#e2e8f0" />
+            <rect x="44" y="18" width="16" height="3" rx="1" fill="#c99738" />
+            <rect x="51" y="58" width="2" height="5" fill="#c99738" />
+            <circle cx="52" cy="63" r="2" fill="#c99738" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="srdn-encounter-header-center">
+        <input type="text" class="srdn-encounter-name-input srdn-encounter-title-input" name="name" value="{{name}}" placeholder="Encounter Name" title="Click to rename encounter" />
+      </div>
+
+      <div class="srdn-encounter-header-right">
+        <button type="button" class="srdn-encounter-btn" data-action="roll-quantities" title="Roll Random Quantities (d20)">
+          <i class="fas fa-dice-d20"></i>
+        </button>
+        {{#if _isGM}}
+        <button type="button" class="srdn-encounter-btn" data-action="place-on-stage" title="Place Tokens on Stage">
+          <i class="fas fa-map-marker-alt"></i>
+        </button>
+        <button type="button" class="srdn-encounter-start-btn" data-action="start-combat" title="{{localize 'SRD5E.Encounter.StartCombat'}}">
+          <i class="fas fa-dice-d20"></i>
+          <span>{{localize "SRD5E.Encounter.StartCombat"}}</span>
+        </button>
+        {{/if}}
+        <button type="button" class="srdn-encounter-btn" data-action="tab" data-tab="loot" title="Loot &amp; Rewards">
+          <i class="fas fa-trophy"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-Navegação por Abas com Divisor Central '&' -->
+    <nav class="srdn-encounter-nav">
+      <button type="button" class="srdn-encounter-tab-btn active" data-action="tab" data-tab="members">MEMBERS</button>
+      <button type="button" class="srdn-encounter-tab-btn" data-action="tab" data-tab="loot">LOOT</button>
+      <button type="button" class="srdn-encounter-tab-btn" data-action="tab" data-tab="description">DESCRIPTION</button>
+    </nav>
+
+    <div class="srdn-encounter-divider">
+      <span class="srdn-divider-line"></span>
+      <span class="srdn-divider-amp">&amp;</span>
+      <span class="srdn-divider-line"></span>
+    </div>
+
+    <!-- Área de Conteúdo das Abas -->
+    <div class="srdn-encounter-body">
+
+      <!-- Aba 1: MEMBERS -->
+      <div class="srdn-encounter-tab-panel" data-tab-content="members">
+        <div class="srdn-encounter-members-list">
+          {{#each _members}}
+          <div class="srdn-encounter-card {{#if missing}}missing{{/if}}">
+            <div class="srdn-encounter-card-avatar">
+              {{#if img}}
+              <img src="{{img}}" alt="{{name}}" />
+              {{else}}
+              <div class="srdn-card-avatar-dragon"><i class="fas fa-dragon"></i></div>
+              {{/if}}
+            </div>
+
+            <div class="srdn-encounter-card-info">
+              <div class="srdn-card-name">{{name}}</div>
+              <div class="srdn-card-sub">
+                {{#if missing}}
+                <span class="srdn-missing-tag">Removed ({{actorId}})</span>
+                {{else}}
+                <span>CR {{cr}}</span> &bull; <span>{{xp}} XP</span> {{#if (gt totalXp xp)}}<span class="srdn-total-xp">({{totalXp}} XP total)</span>{{/if}}
+                {{/if}}
+              </div>
+            </div>
+
+            <div class="srdn-encounter-card-controls">
+              <!-- CR Badge em moldura metálica -->
+              <div class="srdn-cr-frame-badge" title="Challenge Rating">
+                <span class="srdn-cr-badge-label">CR</span>
+                <span class="srdn-cr-badge-num">{{cr}}</span>
+              </div>
+
+              <!-- Quantity Badge -->
+              <div class="srdn-qty-frame-badge" title="Quantity">
+                <input type="number" class="srdn-qty-badge-input" name="sd:members.{{@index}}.quantity.value" value="{{quantity.value}}" min="1" />
+              </div>
+
+              <!-- Fórmula Opcional -->
+              <div class="srdn-formula-wrap" title="Formula (e.g. 1d4+1)">
+                <input type="text" class="srdn-formula-input" name="sd:members.{{@index}}.quantity.formula" value="{{quantity.formula}}" placeholder="Formula" />
+              </div>
+
+              <!-- Botão Remover -->
+              <button type="button" class="srdn-card-remove-btn" data-action="remove-member" data-id="{{actorId}}" title="Remove creature">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+          {{else}}
+          <div class="srdn-encounter-dropzone" title="Drag NPCs from sidebar into here">
+            <div class="srdn-dropzone-inner">
+              <i class="fas fa-shield-virus srdn-drop-icon"></i>
+              <div class="srdn-drop-title">No Creatures in Encounter</div>
+              <div class="srdn-drop-hint">Drag NPCs or Monsters from the sidebar to assemble your encounter</div>
+            </div>
+          </div>
+          {{/each}}
+
+          {{#if _members.length}}
+          <div class="srdn-encounter-drop-hint-row">
+            <i class="fas fa-plus-circle"></i> Drag more NPCs from sidebar to add to encounter
+          </div>
+          {{/if}}
+        </div>
+      </div>
+
+      <!-- Aba 2: LOOT & TREASURE -->
+      <div class="srdn-encounter-tab-panel" data-tab-content="loot" style="display:none;">
+        <div class="srdn-encounter-loot-box">
+          <div class="srdn-section-title"><i class="fas fa-coins"></i> ENCOUNTER TREASURE &amp; REWARDS</div>
+          <div class="srdn-currency-grid">
+            <div class="srdn-coin-slot pp" title="Platinum Pieces">
+              <span class="srdn-coin-icon"><i class="fas fa-gem"></i> PP</span>
+              <input type="number" name="sd:currency.pp" value="{{_currency.pp}}" min="0" />
+            </div>
+            <div class="srdn-coin-slot gp" title="Gold Pieces">
+              <span class="srdn-coin-icon"><i class="fas fa-circle"></i> GP</span>
+              <input type="number" name="sd:currency.gp" value="{{_currency.gp}}" min="0" />
+            </div>
+            <div class="srdn-coin-slot ep" title="Electrum Pieces">
+              <span class="srdn-coin-icon"><i class="fas fa-shield-alt"></i> EP</span>
+              <input type="number" name="sd:currency.ep" value="{{_currency.ep}}" min="0" />
+            </div>
+            <div class="srdn-coin-slot sp" title="Silver Pieces">
+              <span class="srdn-coin-icon"><i class="fas fa-moon"></i> SP</span>
+              <input type="number" name="sd:currency.sp" value="{{_currency.sp}}" min="0" />
+            </div>
+            <div class="srdn-coin-slot cp" title="Copper Pieces">
+              <span class="srdn-coin-icon"><i class="fas fa-cookie"></i> CP</span>
+              <input type="number" name="sd:currency.cp" value="{{_currency.cp}}" min="0" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aba 3: DESCRIPTION -->
+      <div class="srdn-encounter-tab-panel" data-tab-content="description" style="display:none;">
+        <div class="srdn-encounter-desc-box">
+          <div class="srdn-section-title"><i class="fas fa-feather-alt"></i> TACTICAL NOTES &amp; LORE</div>
+          <textarea class="srdn-dark-textarea" name="sd:description" rows="7" placeholder="Add battlefield terrain, enemy tactics, environmental hazards, reinforcements, or narrative context...">{{_description}}</textarea>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Rodapé Elegante com Barra de XP e Indicador de Dificuldade -->
+    <footer class="srdn-encounter-footer">
+      <div class="srdn-xp-total-bar" title="Total Accumulated XP">
+        <span class="srdn-xp-label">XP {{_totalXp}}</span>
+        <div class="srdn-xp-meter"><div class="srdn-xp-meter-fill" style="width:100%;"></div></div>
+      </div>
+
+      <div class="srdn-difficulty-pill {{#if (eq _difficultyClass 'low')}}diff-low{{/if}}{{#if (eq _difficultyClass 'moderate')}}diff-mod{{/if}}{{#if (eq _difficultyClass 'high')}}diff-high{{/if}}{{#if (eq _difficultyClass 'beyond-high')}}diff-deadly{{/if}}" title="{{_budgetTitle}}">
+        <i class="fas fa-skull"></i> <span>{{_difficultyLabel}}</span>
+      </div>
+    </footer>
+
+  </div>
+
+</div>

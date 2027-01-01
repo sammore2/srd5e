@@ -1,0 +1,4 @@
+.dev/
+.agents/
+node_modules
+.planning/

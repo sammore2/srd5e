@@ -1,0 +1,66 @@
+/* The character creation screen: the whole window is the scene. The skin itself (`lcc-*`) is Loom's. */
+
+.srdn-creator.loom-window { animation: none; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0; border: 0; border-radius: 0; background: #0d0a08; overflow: hidden; resize: none; }
+.srdn-creator > :not(.srdn-creator-scene, .lcc-tip) { position: absolute; inset: 0; max-height: none; padding: 0; margin: 0; background: none; overflow: visible; pointer-events: none; }
+.srdn-creator > :is(.loom-window-header, .window-header, .window-resize-handle, .loom-window-resize) { display: none !important; }
+.srdn-creator .sheet-part, .srdn-creator .window-content { position: static; height: auto; padding: 0; margin: 0; background: none; overflow: visible; }
+.srdn-creator-scene { position: absolute; inset: 0; background: url('/marketplace/rulesets/srd5e/assets/ui/creation-hall.webp') 50% 100% / cover no-repeat; }
+.srdn-creator-stage { position: absolute; inset: 0; }
+.srdn-creator :is(.lcc-side, .lcc-foot, .srdn-creator-recovery) { pointer-events: auto; }
+.srdn-creator .lcc-foot { grid-template-columns: 1fr minmax(0, 50vw) 1fr; }
+.srdn-creator .lcc-steps button { flex: 0 1 42px; min-width: 0; padding-inline: clamp(1px, .4vw, 11px); }
+
+.srdn-creator-filter { display: flex; gap: 8px; width: 330px; padding: 0 8px 8px; }
+.srdn-creator-filter > * { flex: 1; min-width: 0; }
+.srdn-creator-empty { padding: 8px; font: 400 14px/1.35 var(--lcc-sans); text-shadow: 0 1px 4px #000; }
+.srdn-creator .lcc-panel > .lcc-field { margin-bottom: 10px; }
+.srdn-creator .lcc-pickers:not(:empty) { padding-top: 8px; }
+.srdn-creator .srdn-creator-lineages { flex-direction: row; margin-bottom: 8px; }
+.srdn-creator .srdn-creator-lineages .lcc-item { flex: 1; min-height: 34px; padding: 2px 5px; text-align: center; font-size: 13px; }
+.srdn-creator .lcc-line button:disabled { visibility: hidden; }
+.srdn-creator-scores { display: flex; flex-direction: column; gap: 9px; }
+.srdn-creator-scores b em { font: 400 12px var(--lcc-sans); color: var(--lcc-dim); margin-left: 6px; }
+.srdn-creator-six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.srdn-creator-six div { padding: 8px 0; text-align: center; background: #0d080566; }
+.srdn-creator-six :is(small, b, em) { display: block; }
+.srdn-creator-six small { font: 400 12px var(--lcc-sans); color: var(--lcc-dim); }
+.srdn-creator-six b { font: 600 25px/1.2 var(--lcc-display); color: var(--lcc-ink); }
+.srdn-creator-six em { font: 400 12px var(--lcc-sans); color: var(--lcc-dim); }
+.srdn-creator-recovery { position: absolute; z-index: 2; left: 50%; top: 24vh; width: 420px; transform: translateX(-50%); }
+
+/* The rule fields inside a panel */
+.srdn-creator .srdn-bio-field { display: block; margin: 0 0 10px; padding: 0; border: 0; background: none; }
+.srdn-creator .srdn-bio-field label { display: block; margin: 0 0 4px; font: 400 13px/1.3 var(--lcc-sans) !important; color: var(--lcc-dim) !important; text-transform: none !important; letter-spacing: 0 !important; }
+/* `#srdn` only lends its weight against the window styles. */
+.srdn-creator .srdn-bio-field :is(#srdn, select, input) { width: 100%; height: 40px; padding: 0 10px; font: 400 14px var(--lcc-sans); color: var(--lcc-ink) !important; background: #0d0805 !important; border: 1px solid var(--lcc-edge) !important; border-radius: 0 !important; }
+.srdn-creator select option { background: #0d0805; color: var(--lcc-ink); }
+.srdn-creator .srdn-wizard-choices { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-picked, .srdn-wizard-result), .srdn-creator .srdn-creator-form > label { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; margin: 0 0 5px; padding: 5px 12px; border: 0; border-radius: 0; background: #0d080566; color: var(--lcc-dim); font: 400 14px/1.2 var(--lcc-sans); text-align: left; cursor: pointer; }
+.srdn-creator .srdn-wizard-choices .srdn-wizard-choice { margin: 0; }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-picked, .srdn-wizard-result) > span { flex: 1; min-width: 0; }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-result) small { font: 400 12px/1.35 var(--lcc-sans); color: inherit; }
+.srdn-creator :is(.srdn-wizard-choice strong, .srdn-wizard-picked strong) { flex: 1; font-weight: 400; color: inherit; }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-result, .srdn-wizard-picked, .srdn-creator-form > label):hover { background: #5b3d2255; color: var(--lcc-ink); }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-picked, .srdn-creator-form > label):has(input:checked) { background: color-mix(in srgb, var(--lcc-gold) 20%, #0d0805); box-shadow: inset 0 0 0 1px var(--lcc-gold); color: var(--lcc-ink); }
+.srdn-creator :is(.srdn-wizard-choice, .srdn-wizard-picked, .srdn-creator-form > label):has(input:disabled) { opacity: .6; cursor: default; }
+.srdn-creator .srdn-creator-form input:is(#srdn, [type='radio'], [type='checkbox']) { appearance: none; order: 9; flex: none; width: 11px; height: 11px; min-height: 0; margin: 0 4px; padding: 0; transform: rotate(45deg); border: 1.5px solid var(--lcc-edge) !important; border-radius: 0 !important; background: #0008 !important; box-shadow: none !important; }
+.srdn-creator .srdn-creator-form input:is(#srdn, [type='radio'], [type='checkbox'])::before { content: none !important; }
+.srdn-creator .srdn-creator-form input:is(#srdn, [type='radio'], [type='checkbox'])::after { content: none !important; }
+.srdn-creator .srdn-creator-form input:is(#srdn, [type='radio'], [type='checkbox']):checked { background: #ffd98f !important; border-color: #fff0cc !important; }
+.srdn-creator .srdn-wizard-icon { flex: none; width: 34px; height: 34px; object-fit: cover; border: 0; border-radius: 0; }
+.srdn-creator .srdn-wizard-results { max-height: none; display: block; border: 0; background: none; overflow: visible; }
+.srdn-creator .srdn-wizard-btn { all: unset; cursor: pointer; padding: 6px 4px; font: 400 13px/1 var(--lcc-sans); color: var(--lcc-title); text-decoration: underline; text-underline-offset: 4px; }
+.srdn-creator .srdn-wizard-btn:focus-visible { outline: 2px solid var(--lcc-ink); }
+.srdn-creator .srdn-wizard-hint { font-size: 13px; color: var(--lcc-dim); }
+.srdn-creator .srdn-wizard-error { padding: 0; border: 0; background: none; font-size: 13px; color: #ffb09a; }
+.srdn-creator .srdn-wizard-roll { display: inline-block; margin: 0 3px; font: 600 17px var(--lcc-display); color: var(--lcc-ink); }
+.srdn-creator .srdn-wizard-review { padding: 0; border: 0; background: none; }
+.srdn-creator .srdn-wizard-review > div { padding: 8px 0; border-top: 1px solid #ffdf9d22; font: 400 13px/1.3 var(--lcc-sans); color: var(--lcc-ink); overflow-wrap: anywhere; }
+.srdn-creator-blockers ul { list-style: none; margin: 0; padding: 0; }
+.srdn-creator-blockers li > * { all: unset; display: block; width: 100%; padding: 7px 0; border-top: 1px solid #ffdf9d22; font: 400 13px/1.3 var(--lcc-sans); color: var(--lcc-ink); }
+.srdn-creator-blockers button { cursor: pointer; }
+.srdn-creator-blockers button:is(:hover, :focus-visible) { color: var(--lcc-title); }
+.srdn-creator-blockers button > span { display: block; }
+.srdn-creator .srdn-wizard-blocker-step { padding: 0; border: 0; background: none; font: 400 12px var(--lcc-sans); color: var(--lcc-dim); }
+
+.srdn-creator-portrait { display: block; width: 100%; max-height: 34vh; object-fit: contain; }

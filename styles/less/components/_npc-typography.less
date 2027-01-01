@@ -1,0 +1,24 @@
+// NPC sheet typography fixes. Moved out of the generated CSS so a rebuild keeps them.
+/* NPC sheet typography: one family for the whole sheet, form controls inherit it, no text under 10px. */
+html .srdn-npc-root {
+  font-family: 'Roboto Condensed', sans-serif;
+}
+
+html .srdn-npc-root button,
+html .srdn-npc-root input,
+html .srdn-npc-root select,
+html .srdn-npc-root textarea {
+  font-family: inherit;
+}
+
+html .srdn-npc-root .srdn-bar-lbl,
+html .srdn-npc-root .srdn-bar-sep,
+html .srdn-npc-root .srdn-ability-pill-abbr,
+html .srdn-npc-root .srdn-stat-subhead {
+  font-size: 10px;
+}
+
+/* The number spinner took the room the AC value needs, so it is hidden in the vitals chips. */
+
+
+/* XP / PROF / CR labels: the older rule is !important, so this one has to be too. */

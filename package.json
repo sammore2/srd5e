@@ -1,0 +1,53 @@
+{
+  "name": "srd5e",
+  "version": "1.1.0",
+  "description": "SRD5E — D20 fantasy ruleset for LoomVTT built on SRD mechanics (CC-BY-4.0)",
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "test": "node --test",
+    "check": "npm test && npm run verify",
+    "packs:export": "node scripts/pack-sources.mjs export",
+    "packs:build": "node scripts/pack-sources.mjs build",
+    "css": "gulp css",
+    "css:watch": "gulp cssWatch"
+  },
+  "browserslist": [
+    "last 3 versions"
+  ],
+  "author": "Rob Sammore",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "keywords": [
+    "fantasy",
+    "loomvtt",
+    "loomvtt-ruleset",
+    "rpg",
+    "srd"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sammore2/srd5e"
+  },
+  "bugs": {
+    "url": "https://github.com/sammore2/srd5e/issues"
+  },
+  "homepage": "https://github.com/sammore2/srd5e#readme",
+  "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@babel/eslint-parser": "^7.28.6",
+    "eslint": "^9.39.4",
+    "eslint-plugin-hbs": "^1.0.3",
+    "globals": "^15.15.0",
+    "gulp": "^5.0.1",
+    "gulp-concat": "^2.6.1",
+    "gulp-less": "^5.0.0",
+    "less": "^4.2.0"
+  },
+  "dependencies": {
+    "get-shit-done-cc": "^1.40.0"
+  }
+}

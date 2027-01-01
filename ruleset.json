@@ -1,0 +1,239 @@
+{
+  "engine": "loom",
+  "engineVersion": ">=0.1.0",
+  "type": "ruleset",
+  "name": "srd5e",
+  "title": "SRD5E (Modern SRD)",
+  "version": "1.1.0",
+  "author": "Rob Sammore",
+  "license": "MIT AND CC-BY-4.0",
+  "description": "Independent free ruleset for LoomVTT. Code is licensed under MIT; SRD-derived content is licensed under CC-BY-4.0.",
+  "repository": "https://github.com/sammore2/srd5e",
+  "bugs": "https://github.com/sammore2/srd5e/issues",
+  "manifest": "https://github.com/sammore2/srd5e/releases/latest/download/ruleset.json",
+  "download": "https://github.com/sammore2/srd5e/releases/latest/download/srd5e.zip",
+  "active": true,
+  "backgroundUrl": "/marketplace/rulesets/srd5e/assets/ui/system-banner.png",
+  "client": "srd5e.mjs",
+  "characterEntry": "scripts/character-entry.mjs",
+  "characterSelectBackground": "/marketplace/rulesets/srd5e/assets/ui/creation-hall.webp",
+  "styles": [
+    "styles/srd5e.css",
+    "styles/dark-tactical-sheets.css",
+    "styles/character-creator.css"
+  ],
+  "limitedFields": [
+    "merchant"
+  ],
+  "actorTypes": [
+    "character",
+    "npc",
+    "group",
+    "vehicle",
+    "encounter"
+  ],
+  "itemTypes": [
+    "weapon",
+    "armor",
+    "feature",
+    "item",
+    "language",
+    "race",
+    "class",
+    "subclass",
+    "background",
+    "feat",
+    "spell",
+    "consumable",
+    "tool",
+    "loot",
+    "container"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "pt-BR",
+      "name": "Português (Brasil)",
+      "path": "lang/pt-BR.json"
+    }
+  ],
+  "compendiums": [
+    "packs/spells.sqlite",
+    "packs/races.sqlite",
+    "packs/classes.sqlite",
+    "packs/subclasses.sqlite",
+    "packs/backgrounds.sqlite",
+    "packs/feats.sqlite",
+    "packs/features.sqlite",
+    "packs/magic-items.sqlite",
+    "packs/equipment.sqlite",
+    "packs/monsters.sqlite",
+    "packs/vehicles.sqlite",
+    "packs/journal.sqlite"
+  ],
+  "settings": [
+    {
+      "key": "initiativeFormula",
+      "type": "string",
+      "default": "1d20 + floor((@abilities.dex.value - 10) / 2) + @attributes.initiative.value + @attributes.initiative.bonus + (@abilities.dex.value / 100)",
+      "scope": "world",
+      "name": "Initiative Formula",
+      "hint": "Formula used by the combat tracker: Dexterity modifier, initiative adjustments, and decimal tie-breaker."
+    },
+    {
+      "key": "initiativeTiebreaker",
+      "type": "boolean",
+      "default": true,
+      "scope": "world",
+      "name": "Initiative Tie-Breaker",
+      "hint": "Adds the decimal Dexterity score (DEX / 100) to initiative to break ties automatically."
+    },
+    {
+      "key": "maxHpFirstLevel",
+      "type": "boolean",
+      "default": true,
+      "scope": "world",
+      "name": "Maximum Hit Points at Level 1",
+      "hint": "New heroes receive the maximum hit points for their first level."
+    },
+    {
+      "key": "encumbranceTracking",
+      "type": "boolean",
+      "default": false,
+      "scope": "world",
+      "name": "Encumbrance Tracking",
+      "hint": "Applies the SRD optional carrying-capacity rule and its penalties for excess weight."
+    },
+    {
+      "key": "collapseItemCards",
+      "type": "boolean",
+      "default": false,
+      "scope": "client",
+      "name": "Compact Chat Cards",
+      "hint": "Shows item rolls and activations in a compact format to save chat space."
+    },
+    {
+      "key": "learningMilestones",
+      "type": "boolean",
+      "default": true,
+      "scope": "world",
+      "name": "Milestone Advancement",
+      "hint": "Allows level advancement through story milestones instead of accumulated XP."
+    },
+    {
+      "key": "levelUpHpMode",
+      "type": "string",
+      "default": "player",
+      "scope": "world",
+      "name": "Level Up Hit Point Method",
+      "hint": "Sets whether characters choose a roll or fixed Hit Die result, or the GM selects one method for everyone.",
+      "choices": {
+        "player": "Player chooses each level",
+        "fixed": "Fixed value",
+        "roll": "Roll the Hit Die"
+      }
+    },
+    {
+      "key": "diagonalMovement",
+      "type": "string",
+      "default": "555",
+      "scope": "world",
+      "name": "Diagonal Grid Movement",
+      "hint": "Rule used to count diagonal movement on the grid.",
+      "choices": {
+        "555": "5/5/5 ft (Equal-Distance, Standard)",
+        "5105": "5/10/5 ft (DMG Variant)"
+      }
+    },
+    {
+      "key": "primaryParty",
+      "type": "string",
+      "default": "",
+      "scope": "world",
+      "name": "Primary Party",
+      "hint": "Group actor used to calculate encounter difficulty."
+    }
+  ],
+  "theme": "fantasy",
+  "outfitItemType": "item",
+  "excludeCharacterSelectTypes": [
+    "npc",
+    "group",
+    "vehicle",
+    "encounter"
+  ],
+  "loot": {
+    "itemTypes": [
+      "weapon",
+      "armor",
+      "item",
+      "consumable",
+      "tool",
+      "loot",
+      "container"
+    ],
+    "coins": [
+      {
+        "id": "pp",
+        "label": "SRD5E.Shop.CoinPp",
+        "value": 1000
+      },
+      {
+        "id": "gp",
+        "label": "SRD5E.Shop.CoinGp",
+        "value": 100
+      },
+      {
+        "id": "ep",
+        "label": "SRD5E.Shop.CoinEp",
+        "value": 50,
+        "change": false
+      },
+      {
+        "id": "sp",
+        "label": "SRD5E.Shop.CoinSp",
+        "value": 10
+      },
+      {
+        "id": "cp",
+        "label": "SRD5E.Shop.CoinCp",
+        "value": 1
+      }
+    ],
+    "coinPath": {
+      "character": "details.{coin}.value",
+      "*": "currency.{coin}"
+    },
+    "deathTypes": [
+      "npc"
+    ],
+    "partyTypes": [
+      "character"
+    ],
+    "group": {
+      "type": "group",
+      "members": "members"
+    },
+    "hpPath": "resources.health.value",
+    "quantityPath": "quantity",
+    "resetOnTake": {
+      "equipped": false,
+      "attuned": false
+    },
+    "checks": [
+      {
+        "id": "pick",
+        "label": "SRD5E.Loot.Pick"
+      },
+      {
+        "id": "force",
+        "label": "SRD5E.Loot.Force"
+      }
+    ]
+  },
+  "starterOutfit": "peasant"
+}

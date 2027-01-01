@@ -1,0 +1,6 @@
+// Tab panels are flex columns that scroll. Their cards and tables keep their full
+// height; without this they shrink and clip their rows (overflow: hidden) instead of scrolling.
+.srdn-tab-panel > *,
+.srdn-npc-root .srdn-quadrant-4 > * {
+  flex-shrink: 0;
+}

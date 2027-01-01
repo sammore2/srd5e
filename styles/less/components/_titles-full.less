@@ -1,0 +1,32 @@
+// Titles are shown in full: they wrap onto more lines instead of being cut with an ellipsis,
+// but only between words — a word is never split in the middle.
+.srdn-root {
+  .srdn-item-name,
+  .srdn-item-name-btn,
+  .srdn-feature-col-name,
+  .srdn-box-title,
+  .srdn-feature-group-title,
+  .srdn-spell-name,
+  .srdn-tab-label,
+  .srdn-id-title,
+  .srdn-id-sub,
+  .srdn-subtitle {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: normal;
+    word-break: normal;
+    min-width: 0;
+  }
+
+  // The NPC sheet's .srdn-feature-row is a grid; the character sheet's feature rows are list rows.
+  .srdn-item-row.srdn-feature-row {
+    display: flex;
+  }
+
+  .srdn-feature-row .srdn-item-name-btn,
+  .srdn-item-row .srdn-item-name-btn {
+    flex: 1 1 8em;
+    text-align: left;
+  }
+}
